@@ -237,6 +237,7 @@
     $("front-tag").textContent = tag;
     $("front-tag").classList.toggle("review", !!w._review);
     $("front-word").textContent = w.word || "";
+    $("front-word").classList.toggle("long", (w.word || "").length > 22);
     $("front-pinyin").textContent = w.pinyin || "";
     $("front-pos").textContent = w.pos || "";
     // Swap the back only after the card has fully turned back over (0.6s),
@@ -407,6 +408,13 @@
       }, Math.max(0, backReadyAt - Date.now()) + 30);
       return;
     }
+    if (Array.isArray(w.choices) && w.answer) {
+      // test question: use its own 4 choices
+      const options = shuffleArray(w.choices.slice());
+      currentChoice = { opts: options, answer: w.answer };
+      makeButtons(options, w.answer);
+      return;
+    }
     const answer = short(w.thai);
     const used = new Set([answer]);
     const picks = [];
@@ -414,7 +422,7 @@
       for (const o of shuffleArray(pool.slice())) {
         if (picks.length >= 3) break;
         const s = short(o.thai);
-        if (keyOf(o) === keyOf(w) || !s || used.has(s)) continue;
+        if (keyOf(o) === keyOf(w) || o.choices || !s || used.has(s)) continue;
         used.add(s); picks.push(s);
       }
     };
@@ -488,7 +496,7 @@
       return;
     }
     const lang = current === "chinese" ? "zh-CN" : "en-US";
-    let text = (w.word || "").replace(/\s*\.\.\.\s*/g, " ").replace(/\(.*?\)/g, "").trim();
+    let text = (w.answer ? (w.word || "").replace(/_{2,}/, w.answer) : (w.word || "")).replace(/\s*\.\.\.\s*/g, " ").replace(/\(.*?\)/g, "").trim();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
     const v = pickVoice(lang);

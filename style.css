@@ -113,6 +113,7 @@ main { width: 100%; max-width: 520px; display: flex; flex-direction: column; ali
   color: var(--pink-600);
   word-break: break-word;
 }
+.word.long { font-size: clamp(1.5rem, 6vw, 2.2rem); line-height: 1.3; }
 .chinese .word { font-family: "Noto Sans SC", sans-serif; font-size: clamp(2.8rem, 11vw, 4.4rem); }
 .pinyin { margin-top: 8px; font-size: 1.3rem; color: var(--muted); }
 
