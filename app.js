@@ -105,6 +105,10 @@
       const m = mistakes();
       return allWords().filter((w) => m[keyOf(w)]);
     }
+    if (filter.startsWith("LV:")) {
+      const n = +filter.slice(3);
+      return allWords().filter((w) => w.level === n);
+    }
     return allWords().filter((w) => filter === "all" || tagOf(w) === filter);
   }
 
@@ -141,7 +145,9 @@
     const counts = {};
     allWords().forEach((w) => { counts[tagOf(w)] = (counts[tagOf(w)] || 0) + 1; });
     const nMist = Object.keys(mistakes()).length;
-    if (filter !== "all" && filter !== MISTAKES && !counts[filter]) filter = "all";
+    const levels = {};
+    allWords().forEach((w) => { if (w.level) levels[w.level] = (levels[w.level] || 0) + 1; });
+    if (filter.startsWith("LV:") ? !levels[+filter.slice(3)] : filter !== "all" && filter !== MISTAKES && !counts[filter]) filter = "all";
     sel.innerHTML = "";
     const add = (value, label) => {
       const o = document.createElement("option");
@@ -150,6 +156,18 @@
     };
     add("all", `All words (${allWords().length})`);
     Object.keys(counts).forEach((t) => add(t, `${t} (${counts[t]})`));
+    const lvNums = Object.keys(levels).map(Number).sort((a, b) => a - b);
+    if (lvNums.length) {
+      // Notes + TGAT video together, split into small levels (easiest words first)
+      const g = document.createElement("optgroup");
+      g.label = "📚 Notes + TGAT · ทีละ 50 คำ";
+      lvNums.forEach((n) => {
+        const o = document.createElement("option");
+        o.value = "LV:" + n; o.textContent = `Level ${n} (${levels[n]})`;
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+    }
     if (mode !== "cards") add(MISTAKES, mode === "speak" ? `🔁 Practise again (${nMist})` : `🔁 My mistakes (${nMist})`);
     else if (filter === MISTAKES) filter = "all";
     sel.value = filter;
@@ -233,7 +251,7 @@
     $("swipe-btns").querySelectorAll("button").forEach((b) => (b.disabled = false));
 
     const w = deck[index];
-    const tag = w._review ? "🔁 Review" : tagOf(w) === "Other" ? "" : tagOf(w);
+    const tag = w._review ? "🔁 Review" : filter.startsWith("LV:") ? `Level ${w.level}` : tagOf(w) === "Other" ? "" : tagOf(w);
     $("front-tag").textContent = tag;
     $("front-tag").classList.toggle("review", !!w._review);
     $("front-word").textContent = w.word || "";
