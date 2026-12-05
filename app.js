@@ -142,8 +142,11 @@
   }
 
   // ✓ after a word set you've finished in the current mode
+  P.manualDone = P.manualDone || {};
   function isDone(value) {
     if (value === MISTAKES) return false;
+    const manual = P.manualDone[`${current}|${value}`];
+    if (manual !== undefined) return manual; // you ticked / unticked it yourself
     const place = P.places[`${current}|${value}|${mode}`];
     if (!place || !Array.isArray(place.order) || !place.order.length) return false;
     const n = place.order.length;
@@ -153,6 +156,13 @@
     return true;
   }
   function markDone() {
+    const btn = $("mark-done");
+    if (btn) {
+      const done = isDone(filter);
+      btn.classList.toggle("hidden", filter === MISTAKES);
+      btn.classList.toggle("is-done", done);
+      btn.textContent = done ? "✅ เสร็จแล้ว" : "☐ ยังไม่เสร็จ";
+    }
     [...$("filter").options].forEach((o) => {
       const base = o.textContent.replace(/ ✅$/, "");
       const want = isDone(o.value) ? base + " ✅" : base;
@@ -732,6 +742,13 @@
     buildDeck();
     render();
   }
+
+  $("mark-done").addEventListener("click", () => {
+    if (filter === MISTAKES) return;
+    P.manualDone[`${current}|${filter}`] = !isDone(filter);
+    markDone();
+    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(P)); } catch (e) { /* storage full or blocked */ }
+  });
 
   $("filter").addEventListener("change", (e) => {
     filter = e.target.value;
