@@ -83,6 +83,7 @@
     P.filters[current] = filter;
     P.places[placeKey()] = { order: deck.map((w) => (w._review ? "R:" : "") + keyOf(w)), index, answers };
     P.score = score;
+    markDone();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(P)); } catch (e) { /* storage full or blocked */ }
@@ -140,6 +141,25 @@
     }
   }
 
+  // ✓ after a word set you've finished in the current mode
+  function isDone(value) {
+    if (value === MISTAKES) return false;
+    const place = P.places[`${current}|${value}|${mode}`];
+    if (!place || !Array.isArray(place.order) || !place.order.length) return false;
+    const n = place.order.length;
+    if (mode === "cards") return (place.index || 0) >= n - 1;
+    const a = place.answers || {};
+    for (let i = 0; i < n; i++) if (!a[i]) return false;
+    return true;
+  }
+  function markDone() {
+    [...$("filter").options].forEach((o) => {
+      const base = o.textContent.replace(/ ✅$/, "");
+      const want = isDone(o.value) ? base + " ✅" : base;
+      if (o.textContent !== want) o.textContent = want;
+    });
+  }
+
   function updateFilter() {
     const sel = $("filter");
     const counts = {};
@@ -171,6 +191,7 @@
     if (mode !== "cards") add(MISTAKES, mode === "speak" ? `🔁 Practise again (${nMist})` : `🔁 My mistakes (${nMist})`);
     else if (filter === MISTAKES) filter = "all";
     sel.value = filter;
+    markDone();
   }
 
   // ---------- Card ----------
